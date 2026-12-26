@@ -30,6 +30,10 @@ Ohne Fenster: `QL-Etiketten.app/Contents/MacOS/QLEtiketten --pdf datei.etikett z
 
 Der QL-500 hat kein automatisches Messer, geschnitten wird mit der Taste am Gerät.
 
+## Brothers Software entfernen
+
+`brother-entfernen.command` (Doppelklick) entfernt Brothers Drucker, Treiber, den P-touch Editor und die P-touch Update Software samt Einstellungen. Es zeigt erst alles an, fragt nach und schiebt es in den Papierkorb. Ungesicherte Etiketten aus dem P-touch Editor kopiert es vorher nach „Dokumente/P-touch gerettet“. QL-Etiketten und eigene `.lbx`-Dateien bleiben. Gibt es einen anderen Brother-Drucker als QL oder PT, entfernt es nichts. Nur anzeigen: `./brother-entfernen.command --zeigen`
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE). Kein Produkt von Brother; Brother ist eine Marke der Brother Industries, Ltd.
