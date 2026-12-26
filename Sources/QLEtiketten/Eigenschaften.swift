@@ -4,6 +4,7 @@ struct Eigenschaften: View {
     @Binding var e: Etikett
     @Binding var auswahl: Set<UUID>
     @Binding var zeile: Int
+    let werte: Werte
     let bildWaehlen: () -> Void, csvWaehlen: () -> Void
     private static let schriften = NSFontManager.shared.availableFontFamilies.filter { !$0.hasPrefix(".") }
 
@@ -65,8 +66,19 @@ struct Eigenschaften: View {
         case .code:
             Section("Code") {
                 Picker(T("Art", "Type"), selection: b.code) { ForEach(CodeArt.allCases, id: \.self) { Text($0.titel).tag($0) } }
-                TextField(T("Inhalt", "Content"), text: b.text, axis: .vertical).lineLimit(1...5)
-                platzhalter(b)
+                if x.code == .qr {
+                    Picker(T("Vorlage", "Template"), selection: vorlage(b)) { Text(T("Freier Inhalt", "Free content")).tag(QRArt?.none); ForEach(QRArt.allCases, id: \.self) { Text($0.titel).tag(QRArt?.some($0)) } }
+                }
+                if x.code == .qr, let v = x.vorlage {
+                    VorlagenFelder(v: Binding(get: { b.wrappedValue.vorlage ?? v }, set: { b.wrappedValue.vorlage = $0 }), werte: werte)
+                    Button(T("Angaben als Text dazusetzen", "Add details as text")) { dazu(x, v.klartext) }.disabled(v.mangel(werte) != nil)
+                } else {
+                    TextField(T("Inhalt", "Content"), text: b.text, axis: .vertical).lineLimit(1...5)
+                    platzhalter(b)
+                }
+                if x.code == .qr, let (m, _) = Module.bauen(.qr, x.inhalt(werte)), min(x.b, x.h) * punkteJeMM / Double(m.b) < 4 {
+                    Label(T("Der Code ist sehr fein. Zieh ihn größer oder kürze den Inhalt, damit ihn jede Kamera liest.", "The code is very fine. Make it larger or shorten the content so every camera can read it."), systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                }
                 if x.code != .qr { Toggle(T("Klartext darunter", "Text below"), isOn: b.klartext) }
             }
         case .bild:
@@ -90,6 +102,22 @@ struct Eigenschaften: View {
                 Button(T("Löschen", "Delete"), role: .destructive) { e.elemente.removeAll { $0.id == x.id }; auswahl = [] }
             }
         }
+    }
+    private func vorlage(_ b: Binding<Element>) -> Binding<QRArt?> {
+        Binding(get: { b.wrappedValue.vorlage?.art }, set: { n in
+            var x = b.wrappedValue
+            if let n { x.vorlage = .neu(n, x.vorlage?.felder ?? [:]) }
+            else { let t = x.vorlage?.inhalt(nil) ?? ""; if !t.isEmpty { x.text = t }; x.vorlage = nil }
+            b.wrappedValue = x
+        })
+    }
+    /// Text rechts neben den Code, ist dort kein Platz, darunter / text to the right of the code, or below if there is no room
+    private func dazu(_ x: Element, _ t: String) {
+        let k = x.huelle, d = e.druckbar, rechts = d.maxX - k.maxX - 2, unten = d.maxY - k.maxY - 1
+        var n = Element(art: .text, text: t); n.einpassen = true
+        if rechts >= 15 || rechts >= unten { n.x = k.maxX + 2; n.y = k.minY; n.b = max(rechts, 10); n.h = k.height }
+        else { n.x = d.minX; n.y = k.maxY + 1; n.b = d.width; n.h = max(unten, 5); n.lage = .mitte }
+        e.elemente.append(n); auswahl = [n.id]
     }
     private func platzhalter(_ b: Binding<Element>) -> some View {
         Menu(T("Platzhalter einfügen", "Insert placeholder")) {

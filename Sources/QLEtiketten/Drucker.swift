@@ -35,12 +35,12 @@ import SwiftUI
         guard let a = await adresse() else { stand = T("Kein QL-500 gefunden. Ist er eingeschaltet und per USB angeschlossen?", "No QL-500 found. Is it switched on and connected via USB?"); return }
         let o = Self.ordner, z = o + "/rastertoql500"
         // cat statt cp: übernimmt die Download-Markierung nicht, mit der macOS den Filter aufhalten könnte
-        await alsVerwalter("/bin/mkdir -p \(q(o)) && /bin/rm -f \(q(z)) && /bin/cat \(q(f)) > \(q(z)) && /bin/cat \(q(bild)) > \(q(o + "/QL-500.icns")) && /usr/sbin/chown -R root:wheel \(q(o)) && /bin/chmod 755 \(q(o)) \(q(z)) && /bin/chmod 644 \(q(o + "/QL-500.icns")) && /usr/sbin/lpadmin -p \(Self.name) -E -v \(q(a)) -P \(q(ppd)) -D 'Brother QL-500 (QL-Etiketten)' -o printer-is-shared=false -o printer-error-policy=retry-current-job")
+        await alsVerwalter("/bin/mkdir -p \(Self.q(o)) && /bin/rm -f \(Self.q(z)) && /bin/cat \(Self.q(f)) > \(Self.q(z)) && /bin/cat \(Self.q(bild)) > \(Self.q(o + "/QL-500.icns")) && /usr/sbin/chown -R root:wheel \(Self.q(o)) && /bin/chmod 755 \(Self.q(o)) \(Self.q(z)) && /bin/chmod 644 \(Self.q(o + "/QL-500.icns")) && /usr/sbin/lpadmin -p \(Self.name) -E -v \(Self.q(a)) -P \(Self.q(ppd)) -D 'Brother QL-500 (QL-Etiketten)' -o printer-is-shared=false -o printer-error-policy=retry-current-job")
         if eingerichtet && !veraltet { stand = T("Eingerichtet.", "Set up.") }
     }
     func entfernen() async {
         beschaeftigt = true; defer { beschaeftigt = false }
-        await alsVerwalter("/usr/sbin/lpadmin -x \(Self.name); /bin/rm -f \(q(Self.ordner + "/rastertoql500")) \(q(Self.ordner + "/QL-500.icns")); /bin/rmdir \(q(Self.ordner)) 2>/dev/null; true")
+        await alsVerwalter("/usr/sbin/lpadmin -x \(Self.name); /bin/rm -f \(Self.q(Self.ordner + "/rastertoql500")) \(Self.q(Self.ordner + "/QL-500.icns")); /bin/rmdir \(Self.q(Self.ordner)) 2>/dev/null; true")
         if !eingerichtet { stand = T("Entfernt.", "Removed.") }
     }
 
@@ -61,13 +61,16 @@ import SwiftUI
         return ["-o", "PageSize=\(g)", "-o", "QLRaster=\(e.foto ? "Photo" : "Text")"]
     }
 
-    private func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+    nonisolated static func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
     private func alsVerwalter(_ b: String) async {
         stand = ""
-        let (code, t) = await Self.lauf("/usr/bin/osascript", ["-e", "on run a", "-e", "do shell script (item 1 of a) with prompt (item 2 of a) with administrator privileges", "-e", "end run", b,
-            T("QL-Etiketten möchte den Druckertreiber für den Brother QL-500 einrichten oder entfernen.", "QL-Etiketten wants to set up or remove the printer driver for the Brother QL-500.")])
+        let (code, t) = await Self.verwalter(b, T("QL-Etiketten möchte den Druckertreiber für den Brother QL-500 einrichten oder entfernen.", "QL-Etiketten wants to set up or remove the printer driver for the Brother QL-500."))
         await pruefen()
         if code != 0 { stand = t.contains("-128") ? T("Abgebrochen.", "Cancelled.") : T("Das hat nicht geklappt: ", "Something went wrong: ") + t }
+    }
+    /// Befehl als Administrator, macOS fragt nach dem Kennwort / run as administrator, macOS asks for the password
+    nonisolated static func verwalter(_ b: String, _ frage: String) async -> (Int32, String) {
+        await lauf("/usr/bin/osascript", ["-e", "on run a", "-e", "do shell script (item 1 of a) with prompt (item 2 of a) with administrator privileges without altering line endings", "-e", "end run", b, frage])
     }
     nonisolated static func lauf(_ pfad: String, _ args: [String]) async -> (Int32, String) {
         await Task.detached {
@@ -81,6 +84,7 @@ import SwiftUI
 
 struct DruckerEinstellung: View {
     @ObservedObject private var d = Drucker.geteilt
+    @State private var brother = false
     var body: some View {
         Form {
             Section {
@@ -94,6 +98,12 @@ struct DruckerEinstellung: View {
                                              "Own printer driver for Apple silicon, also available to other apps. macOS asks for an administrator. Brother’s driver stays untouched.") : d.stand)
                 }.disabled(d.beschaeftigt)
             }
-        }.formStyle(.grouped).frame(width: 480, height: 170).task { await d.pruefen() }
+            Section {
+                LabeledContent { Button(T("Entfernen …", "Remove …")) { brother = true } } label: {
+                    Text(T("Brother-Software", "Brother software"))
+                    Text(T("Legt Brothers Treiber, den P-touch Editor und die Update Software in den Papierkorb. Erst kommt eine Liste.", "Moves Brother’s driver, P-touch Editor and the update software to the Trash. Shows a list first."))
+                }
+            }
+        }.formStyle(.grouped).frame(width: 480, height: 270).sheet(isPresented: $brother) { BrotherEntfernen() }.task { await d.pruefen() }
     }
 }

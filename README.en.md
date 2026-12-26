@@ -17,6 +17,7 @@ Then click **Set up** in **QL-Etiketten → Settings** (or when you first print)
 ## Editor
 
 - Text (can fit its frame), QR code, Code 128, EAN-13, images, lines, rectangles, ellipses
+- QR code templates: Wi-Fi, link, contact, phone call, SMS, email, place, event, SEPA transfer (GiroCode). Placeholders work in every field, “Add details as text” also prints them readable. The Wi-Fi password is stored in plain text in the saved file.
 - Dragging with snapping (⌘ turns it off), arrow keys move 0.5 mm, 5 mm with Shift; Shift-click selects several
 - All 18 QL-500 rolls, continuous tape with a fixed length or a length that fits the content
 - Series: load a CSV with a header row and write `{Column}` in text and codes; also `{no}`, `{no:4}`, `{date}`, `{time}`
@@ -32,7 +33,7 @@ The QL-500 has no automatic cutter, use the button on the device.
 
 ## Removing Brother’s software
 
-`brother-entfernen.command` (double-click) removes Brother’s printers, driver, P-touch Editor and P-touch Update Software including their settings. It lists everything first, asks, then moves it to the Trash. Unsaved labels from P-touch Editor are copied to “Documents/P-touch gerettet” first. QL-Etiketten and your own `.lbx` files stay. If there is a Brother printer other than QL or PT, it removes nothing. List only: `./brother-entfernen.command --zeigen`
+In the app under **Settings → Brother software → Remove …**, or with `brother-entfernen.command` (double-click). It removes Brother’s printers, driver, P-touch Editor and P-touch Update Software including their settings. It lists everything first, asks, then moves it to the Trash. Unsaved labels from P-touch Editor are copied to “Documents/P-touch gerettet” first. QL-Etiketten and your own `.lbx` files stay. If there is a Brother printer other than QL or PT, it removes nothing. List only: `./brother-entfernen.command --zeigen`
 
 ## License
 

@@ -42,10 +42,11 @@ struct Element: Codable, Identifiable, Equatable {
     var code = CodeArt.qr, klartext = true
     var strich = 0.5, gefuellt = false, radius = 0.0
     var bild: Data?
+    var vorlage: QRVorlage?      // nur QR-Codes, ersetzt text / QR codes only, replaces text
     var rahmen: CGRect { CGRect(x: x, y: y, width: b, height: h) }
     var titel: String {
         switch art {
-        case .text: text.isEmpty ? "Text" : String(text.prefix(30)); case .code: code.titel; case .bild: T("Bild", "Image")
+        case .text: text.isEmpty ? "Text" : String(text.prefix(30)); case .code: code == .qr && vorlage != nil ? "QR-Code: \(vorlage!.art.titel)" : code.titel; case .bild: T("Bild", "Image")
         case .rechteck: T("Rechteck", "Rectangle"); case .ellipse: "Ellipse"; case .linie: T("Linie", "Line")
         }
     }

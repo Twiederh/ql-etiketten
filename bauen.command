@@ -10,7 +10,7 @@ rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$R" build/QL.iconset
 cp "$(swift build -c release --arch arm64 --show-bin-path)/QLEtiketten" "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"; plutil -replace CFBundleVersion -string "$(date +%Y%m%d%H%M)" "$APP/Contents/Info.plist"
 [[ -f build/QL.icns ]] || { swift icon.swift build/QL.iconset && iconutil -c icns build/QL.iconset -o build/QL.icns }
-python3 treiber/ppd.py; cp build/QL.icns treiber/QL-500.ppd "$R/"
+python3 treiber/ppd.py; cp build/QL.icns treiber/QL-500.ppd brother-entfernen.command "$R/"
 ID=$(security find-identity -v -p codesigning | awk '/Developer ID Application/{print $2; exit}')
 # Nur bei geänderter Quelle neu, sonst hielte die App den eingerichteten Treiber nach jedem Bau für veraltet.
 # Only rebuilt when the source changes, otherwise the app would call the installed driver outdated after every build.

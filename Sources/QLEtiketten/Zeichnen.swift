@@ -86,7 +86,7 @@ enum Zeichner {
             c.interpolationQuality = .high; c.scaleBy(x: 1, y: -1)
             c.draw(b, in: CGRect(x: -g.width / 2, y: -g.height / 2, width: g.width, height: g.height))
         case .text: text(w.einsetzen(x.text), x, r, c)
-        case .code: code(x, w.einsetzen(x.text), r, viertel, c)
+        case .code: code(x, x.inhalt(w), r, viertel, c)
         }
     }
 

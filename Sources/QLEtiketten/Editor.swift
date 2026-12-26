@@ -31,7 +31,7 @@ struct Editor: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { fuss }
         .toolbar { leiste }
-        .inspector(isPresented: $zeigtLeiste) { Eigenschaften(e: $e, auswahl: $auswahl, zeile: $zeile, bildWaehlen: { waehlen(.bild) }, csvWaehlen: { waehlen(.csv) }).inspectorColumnWidth(min: 270, ideal: 300, max: 400) }
+        .inspector(isPresented: $zeigtLeiste) { Eigenschaften(e: $e, auswahl: $auswahl, zeile: $zeile, werte: werte, bildWaehlen: { waehlen(.bild) }, csvWaehlen: { waehlen(.csv) }).inspectorColumnWidth(min: 270, ideal: 300, max: 400) }
         .sheet(isPresented: $druckt) { Druckfenster(e: $e, name: name) }
         .fileImporter(isPresented: $zeigtWahl, allowedContentTypes: waehlt == .csv ? [.commaSeparatedText, .tabSeparatedText, .plainText] : [.image, .pdf]) { r in
             if case .success(let u) = r { waehlt == .csv ? csv(u) : bild(u) }
@@ -147,7 +147,11 @@ struct Editor: View {
     @ToolbarContentBuilder private var leiste: some ToolbarContent {
         ToolbarItemGroup {
             knopf("Text", "textformat") { neu(Element(art: .text, b: 40, h: 8, text: "Text")) }
-            Menu { ForEach(CodeArt.allCases, id: \.self) { a in Button(a.titel) { code(a) } } } label: { Label(T("Code", "Code"), systemImage: "qrcode") }
+            Menu {
+                Button("QR-Code") { code(.qr) }
+                Section(T("QR-Code mit Vorlage", "QR code from template")) { ForEach(QRArt.allCases, id: \.self) { a in Button { code(.qr, a) } label: { Label(a.titel, systemImage: a.bild) } } }
+                Section(T("Strichcode", "Barcode")) { ForEach(CodeArt.allCases.filter { $0 != .qr }, id: \.self) { a in Button(a.titel) { code(a) } } }
+            } label: { Label(T("Code", "Code"), systemImage: "qrcode") }
             knopf(T("Bild", "Image"), "photo") { waehlen(.bild, neu: true) }
             Menu {
                 Button(T("Linie", "Line")) { neu(Element(art: .linie, b: 40, h: 2)) }
@@ -183,8 +187,9 @@ struct Editor: View {
         if x.art == .bild || x.art == .code { x.b *= f; x.h *= f } else { x.b = min(x.b, d.width); x.h = min(x.h, d.height) }
         x.x = runden(d.midX - x.b / 2); x.y = runden(d.midY - x.h / 2); e.elemente.append(x); auswahl = [x.id]
     }
-    private func code(_ a: CodeArt) {
-        var x = Element(art: .code, b: a == .qr ? 20 : 45, h: a == .qr ? 20 : 15, code: a)
+    private func code(_ a: CodeArt, _ v: QRArt? = nil) {
+        let g = v == .kontakt || v == .termin || v == .giro ? 28.0 : 20         // viel Inhalt braucht mehr Platz / more content needs more room
+        var x = Element(art: .code, b: a == .qr ? g : 45, h: a == .qr ? g : 15, code: a, vorlage: v.map { QRVorlage.neu($0) })
         x.text = a == .qr ? "https://" : a == .ean13 ? "400638133393" : "12345678"; neu(x)
     }
     private func waehlen(_ w: Wahl, neu: Bool = false) { if neu { auswahl = [] }; waehlt = w; zeigtWahl = true }
