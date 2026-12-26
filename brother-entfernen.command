@@ -74,7 +74,7 @@ for f in $V; do
   mv "$f" "$z/" 2>/dev/null || { T "Nicht verschoben: $f" "Not moved: $f"; fehlt=1; }
 done
 (( EUID == 0 )) && chown -R "$N" "$P" 2>/dev/null
-if (( fehlt )); then T "Nicht alles ging. Meist hilft: Systemeinstellungen → Datenschutz & Sicherheit → Festplattenvollzugriff für das Terminal einschalten und noch einmal starten." \
-  "Not everything worked. This usually helps: System Settings → Privacy & Security → allow Full Disk Access for Terminal, then start again."; fi
+if (( fehlt )); then T "Nicht alles ging. macOS schützt die Datenordner anderer Programme. Entweder die genannten Ordner im Finder selbst in den Papierkorb legen (Gehe zu → Gehe zum Ordner …) oder dem Programm, in dem dieses Fenster läuft, unter Systemeinstellungen → Datenschutz & Sicherheit den Festplattenvollzugriff geben und noch einmal starten." \
+  "Not everything worked. macOS protects the data folders of other apps. Either move the listed folders to the Trash yourself in Finder (Go → Go to Folder …), or give the app this window runs in Full Disk Access in System Settings → Privacy & Security and start again."; fi
 if (( fehlt )); then T "Nur teilweise entfernt. Im Papierkorb: ${P:t}" "Only partly removed. In the Trash: ${P:t}"; else T "Fertig. Im Papierkorb: ${P:t}" "Done. In the Trash: ${P:t}"; fi
 exit $fehlt
